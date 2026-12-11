@@ -1,0 +1,470 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'smasoodpk@gmail.com'
+      );
+    }
+
+    function isValidCorridorId(val) {
+      return val in [
+        'faizabad',
+        'zero-point',
+        'expressway',
+        'srinagar-highway',
+        'blue-area-red-zone',
+        'ijp-margalla-h8'
+      ];
+    }
+
+    function isValidIslamabadLat(val) {
+      return val is number && val >= 33.40 && val <= 33.95;
+    }
+
+    function isValidIslamabadLng(val) {
+      return val is number && val >= 72.70 && val <= 73.45;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'persona',
+          'homeSector',
+          'workSector',
+          'preferredCorridor',
+          'preferredTheme',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'persona',
+          'homeSector',
+          'workSector',
+          'preferredCorridor',
+          'preferredTheme',
+          'onboardingCompleted',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.persona is string && data.persona in ['commuter', 'analyst']
+        && data.homeSector is string && data.homeSector.size() >= 2 && data.homeSector.size() <= 80
+        && data.workSector is string && data.workSector.size() >= 2 && data.workSector.size() <= 80
+        && data.preferredCorridor is string && isValidCorridorId(data.preferredCorridor)
+        && data.preferredTheme is string && data.preferredTheme in ['dark', 'light']
+        && data.onboardingCompleted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedRoute(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'label',
+          'originLabel',
+          'destinationLabel',
+          'originLat',
+          'originLng',
+          'destinationLat',
+          'destinationLng',
+          'preferredBypass',
+          'lastDurationMin',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'label',
+          'originLabel',
+          'destinationLabel',
+          'originLat',
+          'originLng',
+          'destinationLat',
+          'destinationLng',
+          'preferredBypass',
+          'lastDurationMin',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 80
+        && data.originLabel is string && data.originLabel.size() >= 2 && data.originLabel.size() <= 160
+        && data.destinationLabel is string && data.destinationLabel.size() >= 2 && data.destinationLabel.size() <= 160
+        && isValidIslamabadLat(data.originLat)
+        && isValidIslamabadLng(data.originLng)
+        && isValidIslamabadLat(data.destinationLat)
+        && isValidIslamabadLng(data.destinationLng)
+        && data.preferredBypass is string && data.preferredBypass.size() <= 120
+        && data.lastDurationMin is number && data.lastDurationMin >= 1 && data.lastDurationMin <= 360
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrafficIncident(data) {
+      return data.keys().hasAll([
+          'corridorId',
+          'category',
+          'severity',
+          'title',
+          'description',
+          'locationNote',
+          'lat',
+          'lng',
+          'status',
+          'visibility',
+          'upvotes',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'corridorId',
+          'category',
+          'severity',
+          'title',
+          'description',
+          'locationNote',
+          'lat',
+          'lng',
+          'status',
+          'visibility',
+          'upvotes',
+          'authorUid',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.corridorId is string && isValidCorridorId(data.corridorId)
+        && data.category is string && data.category in [
+          'vip_protocol',
+          'protest_blockade',
+          'construction',
+          'accident',
+          'school_rush',
+          'weather_hazard'
+        ]
+        && data.severity is string && data.severity in ['moderate', 'heavy', 'severe']
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 6 && data.description.size() <= 500
+        && data.locationNote is string && data.locationNote.size() >= 2 && data.locationNote.size() <= 120
+        && isValidIslamabadLat(data.lat)
+        && isValidIslamabadLng(data.lng)
+        && data.status is string && data.status in ['active', 'verified', 'cleared']
+        && data.visibility is string && data.visibility == 'public'
+        && data.upvotes is number && data.upvotes >= 0 && data.upvotes <= 100000
+        && data.authorUid is string && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIncidentUpvote(data, incidentId, voterUid) {
+      return data.keys().hasAll(['voterUid', 'incidentId', 'createdAt'])
+        && data.keys().hasOnly(['voterUid', 'incidentId', 'createdAt'])
+        && data.voterUid is string && data.voterUid == voterUid && isValidId(data.voterUid)
+        && data.incidentId is string && data.incidentId == incidentId && isValidId(data.incidentId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidForecastRun(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'corridorId',
+          'scenario',
+          'epochs',
+          'seqLen',
+          'finalMse',
+          'finalRmse',
+          'peakPredictedVolume',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'corridorId',
+          'scenario',
+          'epochs',
+          'seqLen',
+          'finalMse',
+          'finalRmse',
+          'peakPredictedVolume',
+          'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.corridorId is string && isValidCorridorId(data.corridorId)
+        && data.scenario is string && data.scenario in ['am_rush', 'midday', 'pm_peak', 'vip_protocol']
+        && data.epochs is number && data.epochs >= 1 && data.epochs <= 25
+        && data.seqLen is number && data.seqLen >= 6 && data.seqLen <= 48
+        && data.finalMse is number && data.finalMse >= 0 && data.finalMse <= 100000
+        && data.finalRmse is number && data.finalRmse >= 0 && data.finalRmse <= 1000
+        && data.peakPredictedVolume is number && data.peakPredictedVolume >= 0 && data.peakPredictedVolume <= 10000
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: admins (read-only by self, never client-writable)
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: users/{userId} (Strict PII Isolation)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'photoURL',
+            'persona',
+            'homeSector',
+            'workSector',
+            'preferredCorridor',
+            'preferredTheme',
+            'onboardingCompleted',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Subcollection: users/{userId}/savedRoutes/{routeId} (Master Gate)
+      match /savedRoutes/{routeId} {
+        allow get: if isVerified()
+          && isValidId(userId)
+          && isValidId(routeId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isVerified()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && resource.data.ownerId == userId;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(routeId)
+          && isOwner(userId)
+          && isValidSavedRoute(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(routeId)
+          && isValidSavedRoute(incoming(), userId)
+          && (isOwner(userId) || isAdmin())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label',
+            'originLabel',
+            'destinationLabel',
+            'originLat',
+            'originLng',
+            'destinationLat',
+            'destinationLng',
+            'preferredBypass',
+            'lastDurationMin',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(routeId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: incidents/{incidentId} (Community-Verified Islamabad Alerts)
+    // -------------------------------------------------------------------------
+    match /incidents/{incidentId} {
+      allow get: if isVerified()
+        && isValidId(incidentId)
+        && (existing().visibility == 'public' || existing().authorUid == request.auth.uid || isAdmin());
+
+      allow list: if isVerified()
+        && resource.data.visibility == 'public';
+
+      allow create: if isVerified()
+        && isValidId(incidentId)
+        && isValidTrafficIncident(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().upvotes == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(incidentId)
+        && isValidTrafficIncident(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin override
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'description',
+              'severity',
+              'status',
+              'locationNote',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Author edit or clear (locked once terminal status 'cleared' reached)
+          (
+            existing().authorUid == request.auth.uid
+            && existing().status != 'cleared'
+            && incoming().status in ['active', 'cleared']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'description',
+              'severity',
+              'status',
+              'locationNote',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action 3: Atomic Community Upvote
+          (
+            existing().status != 'cleared'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt'])
+            && incoming().upvotes == existing().upvotes + 1
+            && !exists(/databases/$(database)/documents/incidents/$(incidentId)/upvotes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/incidents/$(incidentId)/upvotes/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(incidentId)
+        && (existing().authorUid == request.auth.uid || isAdmin());
+
+      // Subcollection: incidents/{incidentId}/upvotes/{voterUid}
+      match /upvotes/{voterUid} {
+        allow get: if isVerified()
+          && isValidId(incidentId)
+          && isValidId(voterUid)
+          && (voterUid == request.auth.uid || isAdmin());
+
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(incidentId)
+          && isValidId(voterUid)
+          && voterUid == request.auth.uid
+          && isValidIncidentUpvote(incoming(), incidentId, voterUid)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/incidents/$(incidentId))
+          && get(/databases/$(database)/documents/incidents/$(incidentId)).data.status != 'cleared'
+          && getAfter(/databases/$(database)/documents/incidents/$(incidentId)).data.upvotes
+             == get(/databases/$(database)/documents/incidents/$(incidentId)).data.upvotes + 1;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: forecastRuns/{runId} (Owner-Scoped Model Calibrations)
+    // -------------------------------------------------------------------------
+    match /forecastRuns/{runId} {
+      allow get: if isVerified()
+        && isValidId(runId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(runId)
+        && isValidForecastRun(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerified()
+        && isValidId(runId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

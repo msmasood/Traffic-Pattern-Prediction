@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and Islamabad commute preferences for a signed-in FlowTact user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "persona": {
+          "type": "string",
+          "enum": ["commuter", "analyst"]
+        },
+        "homeSector": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "workSector": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "preferredCorridor": {
+          "type": "string",
+          "enum": [
+            "faizabad",
+            "zero-point",
+            "expressway",
+            "srinagar-highway",
+            "blue-area-red-zone",
+            "ijp-margalla-h8"
+          ]
+        },
+        "preferredTheme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "persona",
+        "homeSector",
+        "workSector",
+        "preferredCorridor",
+        "preferredTheme",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "Personal twin-city commute route saved under a user's private subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "originLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "destinationLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "originLat": {
+          "type": "number"
+        },
+        "originLng": {
+          "type": "number"
+        },
+        "destinationLat": {
+          "type": "number"
+        },
+        "destinationLng": {
+          "type": "number"
+        },
+        "preferredBypass": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastDurationMin": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "originLabel",
+        "destinationLabel",
+        "originLat",
+        "originLng",
+        "destinationLat",
+        "destinationLng",
+        "preferredBypass",
+        "lastDurationMin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrafficIncident": {
+      "title": "TrafficIncident",
+      "description": "Community-verified Islamabad traffic alert or VIP protocol roadblock.",
+      "type": "object",
+      "properties": {
+        "corridorId": {
+          "type": "string",
+          "enum": [
+            "faizabad",
+            "zero-point",
+            "expressway",
+            "srinagar-highway",
+            "blue-area-red-zone",
+            "ijp-margalla-h8"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "vip_protocol",
+            "protest_blockade",
+            "construction",
+            "accident",
+            "school_rush",
+            "weather_hazard"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["moderate", "heavy", "severe"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 500
+        },
+        "locationNote": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "verified", "cleared"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "upvotes": {
+          "type": "number"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "corridorId",
+        "category",
+        "severity",
+        "title",
+        "description",
+        "locationNote",
+        "lat",
+        "lng",
+        "status",
+        "visibility",
+        "upvotes",
+        "authorUid",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IncidentUpvote": {
+      "title": "IncidentUpvote",
+      "description": "Atomic voter confirmation record for a traffic incident.",
+      "type": "object",
+      "properties": {
+        "voterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "incidentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["voterUid", "incidentId", "createdAt"]
+    },
+    "ForecastRun": {
+      "title": "ForecastRun",
+      "description": "Compact summary of a corridor traffic forecasting calibration run.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "corridorId": {
+          "type": "string",
+          "enum": [
+            "faizabad",
+            "zero-point",
+            "expressway",
+            "srinagar-highway",
+            "blue-area-red-zone",
+            "ijp-margalla-h8"
+          ]
+        },
+        "scenario": {
+          "type": "string",
+          "enum": ["am_rush", "midday", "pm_peak", "vip_protocol"]
+        },
+        "epochs": {
+          "type": "number"
+        },
+        "seqLen": {
+          "type": "number"
+        },
+        "finalMse": {
+          "type": "number"
+        },
+        "finalRmse": {
+          "type": "number"
+        },
+        "peakPredictedVolume": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "corridorId",
+        "scenario",
+        "epochs",
+        "seqLen",
+        "finalMse",
+        "finalRmse",
+        "peakPredictedVolume",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and Islamabad commute settings (strictly owner or admin readable/writable)."
+    },
+    "/users/{userId}/savedRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "Personal saved twin-city commute routes scoped under parent user profile."
+    },
+    "/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/TrafficIncident" },
+      "description": "Community-verified Islamabad traffic alerts and roadblock reports."
+    },
+    "/incidents/{incidentId}/upvotes/{voterUid}": {
+      "schema": { "$ref": "#/entities/IncidentUpvote" },
+      "description": "Per-user atomic upvote records preventing duplicate confirmation or unbounded arrays."
+    },
+    "/forecastRuns/{runId}": {
+      "schema": { "$ref": "#/entities/ForecastRun" },
+      "description": "User-owned persisted corridor forecasting training summaries."
+    }
+  }
+}

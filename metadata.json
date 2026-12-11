@@ -1,0 +1,5 @@
+{
+  "name": "Real-Time Traffic Pattern Prediction",
+  "description": "Demo pipeline that simulates hourly traffic telemetry, trains a short-term sequence forecasting model, and visualizes predictions on an interactive dashboard.",
+  "requestFramePermissions": []
+}
