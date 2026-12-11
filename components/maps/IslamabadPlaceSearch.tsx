@@ -7,6 +7,10 @@ import {
   reportIfQuotaExceeded,
   useGoogleMapsStatus,
 } from "@/components/maps/GoogleMapsShell";
+import {
+  searchIslamabadDemoPlaces,
+  type DemoPlaceEntry,
+} from "@/lib/islamabad-demo-routing";
 
 export interface SelectedPlacePoint {
   label: string;
@@ -47,6 +51,7 @@ export default function IslamabadPlaceSearch({
   const [suggestions, setSuggestions] = useState<
     google.maps.places.AutocompleteSuggestion[]
   >([]);
+  const [demoSuggestions, setDemoSuggestions] = useState<DemoPlaceEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +79,7 @@ export default function IslamabadPlaceSearch({
       ) {
         setIsEditing(false);
         setSuggestions([]);
+        setDemoSuggestions([]);
       }
     };
     document.addEventListener("mousedown", handleOutsideClick);
@@ -81,6 +87,15 @@ export default function IslamabadPlaceSearch({
   }, []);
 
   const trimmed = queryText.trim();
+
+  // Instant curated Islamabad & Rawalpindi directory search when in Demo Mode (!hasApiKey)
+  useEffect(() => {
+    if (hasApiKey || !isEditing) {
+      setDemoSuggestions([]);
+      return;
+    }
+    setDemoSuggestions(searchIslamabadDemoPlaces(trimmed));
+  }, [hasApiKey, isEditing, trimmed]);
 
   // Debounced Places API (New) AutocompleteSuggestion fetch with session tokens
   useEffect(() => {
@@ -159,9 +174,26 @@ export default function IslamabadPlaceSearch({
     sessionTokenRef.current = null;
     lastFetchedKeyRef.current = null;
     setSuggestions([]);
+    setDemoSuggestions([]);
     setError(null);
     setLoading(false);
   }, []);
+
+  const handleSelectDemoPlace = useCallback(
+    (place: DemoPlaceEntry) => {
+      onSelect({
+        label: place.label,
+        formattedAddress: place.formattedAddress,
+        lat: place.lat,
+        lng: place.lng,
+        placeId: `demo:${place.id}`,
+      });
+      setQueryText(place.label);
+      setIsEditing(false);
+      resetSession();
+    },
+    [onSelect, resetSession]
+  );
 
   const handleSelectSuggestion = useCallback(
     async (suggestion: google.maps.places.AutocompleteSuggestion) => {
@@ -244,18 +276,13 @@ export default function IslamabadPlaceSearch({
           id={id}
           type="text"
           value={queryText}
-          disabled={!hasApiKey}
           onFocus={() => setIsEditing(true)}
           onChange={(e) => {
             setQueryText(e.target.value);
             setIsEditing(true);
             setError(null);
           }}
-          placeholder={
-            hasApiKey
-              ? placeholder
-              : "Google Maps Places search requires an API key"
-          }
+          placeholder={placeholder}
           autoComplete="off"
           className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
         />
@@ -298,7 +325,34 @@ export default function IslamabadPlaceSearch({
         </div>
       )}
 
-      {isEditing && suggestions.length > 0 && (
+      {isEditing && !hasApiKey && demoSuggestions.length > 0 && (
+        <ul
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+        >
+          {demoSuggestions.map((place) => (
+            <li key={place.id}>
+              <button
+                type="button"
+                onClick={() => handleSelectDemoPlace(place)}
+                className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-xs transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-slate-900 dark:text-slate-100">
+                    {place.label}
+                  </span>
+                  <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {place.formattedAddress} · {place.category}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {isEditing && hasApiKey && suggestions.length > 0 && (
         <ul
           role="listbox"
           className="absolute left-0 right-0 top-full z-40 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900"

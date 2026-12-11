@@ -42,13 +42,17 @@ import { ISLAMABAD_CORRIDORS } from "@/lib/islamabad-corridors";
 import { useFirebase } from "@/components/providers/FirebaseProvider";
 import {
   MapsSessionLoadingNotice,
-  MissingMapsKeyNotice,
   reportIfQuotaExceeded,
   useGoogleMapsStatus,
 } from "@/components/maps/GoogleMapsShell";
 import IslamabadPlaceSearch, {
   type SelectedPlacePoint,
 } from "@/components/maps/IslamabadPlaceSearch";
+import IslamabadDemoMap from "@/components/maps/IslamabadDemoMap";
+import {
+  computeIslamabadDemoRoutes,
+  type DemoRoutePolylineOption,
+} from "@/lib/islamabad-demo-routing";
 
 type CommuteSubTab = "optimizer" | "saved" | "playbooks";
 
@@ -474,6 +478,7 @@ export default function SmartCommuteModule({
   const [computedRoutes, setComputedRoutes] = useState<ComputedRouteOption[]>(
     []
   );
+  const [demoRoutes, setDemoRoutes] = useState<DemoRoutePolylineOption[]>([]);
   const [selectedRouteIndex, setSelectedRouteIndex] = useState(0);
   const [computing, setComputing] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
@@ -533,12 +538,32 @@ export default function SmartCommuteModule({
     }
   }, [uid, hasProfileDoc, loadSavedRoutes]);
 
+  // Auto-populate initial Demo Mode routes on load so map shows primary vs ITP bypass immediately
+  useEffect(() => {
+    if (hasApiKey || isLoadingKey || !origin || !destination) return;
+    if (demoRoutes.length === 0) {
+      const generated = computeIslamabadDemoRoutes(origin, destination);
+      setDemoRoutes(generated);
+      setComputedRoutes(generated);
+      setSelectedRouteIndex(0);
+    }
+  }, [hasApiKey, isLoadingKey, origin, destination, demoRoutes.length]);
+
   const triggerComputeRoutes = (
     orig: SelectedPlacePoint,
     dest: SelectedPlacePoint
   ) => {
     setSelectedRouteIndex(0);
     setSaveFeedback(null);
+    setRouteError(null);
+
+    if (!hasApiKey) {
+      const generated = computeIslamabadDemoRoutes(orig, dest);
+      setDemoRoutes(generated);
+      setComputedRoutes(generated);
+      return;
+    }
+
     setActiveQuery((prev) => ({
       originLat: orig.lat,
       originLng: orig.lng,
@@ -557,17 +582,28 @@ export default function SmartCommuteModule({
   };
 
   const handleSwapEndpoints = () => {
-    setOrigin(destination);
-    setDestination(origin);
+    const nextOrigin = destination;
+    const nextDest = origin;
+    setOrigin(nextOrigin);
+    setDestination(nextDest);
     setComputedRoutes([]);
+    setDemoRoutes([]);
     setRouteError(null);
   };
 
   const handleApplyPreset = (preset: (typeof CORRIDOR_ROUTE_PRESETS)[number]) => {
-    setOrigin(buildCorridorPoint(preset.originCorridorId));
-    setDestination(buildCorridorPoint(preset.destinationCorridorId));
+    const nextOrigin = buildCorridorPoint(preset.originCorridorId);
+    const nextDest = buildCorridorPoint(preset.destinationCorridorId);
+    setOrigin(nextOrigin);
+    setDestination(nextDest);
     setSaveLabel(preset.label);
     setRouteError(null);
+    if (!hasApiKey) {
+      const generated = computeIslamabadDemoRoutes(nextOrigin, nextDest);
+      setDemoRoutes(generated);
+      setComputedRoutes(generated);
+      setSelectedRouteIndex(0);
+    }
   };
 
   const selectedRoute = computedRoutes[selectedRouteIndex] ?? null;
@@ -794,7 +830,7 @@ export default function SmartCommuteModule({
               <button
                 type="button"
                 onClick={handleComputeClick}
-                disabled={!hasApiKey || computing || !origin || !destination}
+                disabled={isLoadingKey || computing || !origin || !destination}
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {computing ? (
@@ -805,7 +841,9 @@ export default function SmartCommuteModule({
                 ) : (
                   <>
                     <Navigation className="h-4 w-4" />
-                    Compute Traffic-Aware Routes & Bypasses
+                    {hasApiKey
+                      ? "Compute Traffic-Aware Routes & Bypasses"
+                      : "Compute Demo Routes & ITP Bypasses"}
                   </>
                 )}
               </button>
@@ -828,7 +866,7 @@ export default function SmartCommuteModule({
                     Live Routes Comparison ({computedRoutes.length})
                   </h3>
                   <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                    TRAFFIC_AWARE
+                    {hasApiKey ? "TRAFFIC_AWARE" : "DEMO SIMULATION"}
                   </span>
                 </div>
 
@@ -963,7 +1001,16 @@ export default function SmartCommuteModule({
             {isLoadingKey ? (
               <MapsSessionLoadingNotice />
             ) : !hasApiKey ? (
-              <MissingMapsKeyNotice />
+              <IslamabadDemoMap
+                mode="routes"
+                scenario="am_rush"
+                trafficLayerOn={trafficLayerOn}
+                origin={origin}
+                destination={destination}
+                routes={demoRoutes}
+                selectedRouteIndex={selectedRouteIndex}
+                onSelectRouteIndex={setSelectedRouteIndex}
+              />
             ) : (
               <div className="relative h-[440px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 sm:h-[540px]">
                 <GoogleMap
@@ -1089,11 +1136,11 @@ export default function SmartCommuteModule({
                     <button
                       type="button"
                       onClick={() => handleRunSavedRoute(item)}
-                      disabled={!hasApiKey}
+                      disabled={isLoadingKey}
                       className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
                     >
                       <Play className="h-3.5 w-3.5" />
-                      Run Live Route Check
+                      {hasApiKey ? "Run Live Route Check" : "Run Demo Route Check"}
                     </button>
                     <button
                       type="button"

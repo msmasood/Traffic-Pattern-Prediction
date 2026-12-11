@@ -28,10 +28,23 @@ npm run dev
 
 ### 2. Required Environment Variables on Hostinger
 Configure the following in Hostinger hPanel → Environment Variables (see `.env.example`):
+
+**Option A — Demo Mode (No Google Maps Billing Required):**
 ```bash
 NEXT_PUBLIC_APP_URL=https://flowtact.visiontact.com
 APP_URL=https://flowtact.visiontact.com
+MAPS_DEMO_MODE=true
+NODE_ENV=production
+```
+With `MAPS_DEMO_MODE=true` (or `GOOGLE_MAPS_API_KEY` left blank), Module 1 and Module 2 automatically run the built-in **Interactive Islamabad Demo Map**, curated 26-location Islamabad/Rawalpindi place search, and ITP bypass detour router — with full Firebase Google Sign-In, Cloud Firestore saved commutes, 24-hour AI forecasting, community alerts, and analytics all working 100% live.
+
+**Option B — Live Google Maps Platform (Optional Future Upgrade):**
+```bash
+NEXT_PUBLIC_APP_URL=https://flowtact.visiontact.com
+APP_URL=https://flowtact.visiontact.com
+MAPS_DEMO_MODE=false
 GOOGLE_MAPS_API_KEY=<your-google-maps-platform-api-key>
+NODE_ENV=production
 ```
 > **Security Note:** `GOOGLE_MAPS_API_KEY` is never rendered into public HTML. It is issued exclusively to signed-in Firebase users via `POST /api/maps-session` after cryptographic RS256 ID token verification and same-origin validation.
 

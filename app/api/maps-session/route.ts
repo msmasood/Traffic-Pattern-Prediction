@@ -26,15 +26,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const apiKey =
-    process.env.GOOGLE_MAPS_API_KEY ||
-    process.env.VITE_GOOGLE_MAPS_API_KEY ||
-    "";
+  const forceDemoMode =
+    process.env.MAPS_DEMO_MODE === "true" ||
+    process.env.NEXT_PUBLIC_MAPS_DEMO_MODE === "true";
+
+  const apiKey = forceDemoMode
+    ? ""
+    : process.env.GOOGLE_MAPS_API_KEY ||
+      process.env.VITE_GOOGLE_MAPS_API_KEY ||
+      "";
+
+  const configured = apiKey.trim().length > 0;
 
   return NextResponse.json(
     {
       apiKey,
-      configured: apiKey.trim().length > 0,
+      configured,
+      demoMode: !configured,
     },
     {
       status: 200,

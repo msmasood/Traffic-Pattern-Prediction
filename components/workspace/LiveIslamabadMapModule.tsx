@@ -27,9 +27,9 @@ import {
 } from "@/lib/islamabad-corridors";
 import {
   MapsSessionLoadingNotice,
-  MissingMapsKeyNotice,
   useGoogleMapsStatus,
 } from "@/components/maps/GoogleMapsShell";
+import IslamabadDemoMap from "@/components/maps/IslamabadDemoMap";
 
 type LiveMapSubTab = "live-map" | "vip-closures" | "bottleneck-radar";
 
@@ -451,11 +451,20 @@ export default function LiveIslamabadMapModule({
               </div>
             </div>
 
-            {/* Live Google Map Canvas (explicit height for CF2 + mapId for CF9) */}
+            {/* Live Google Map Canvas (explicit height for CF2 + mapId for CF9) or Interactive Demo Map */}
             {isLoadingKey ? (
               <MapsSessionLoadingNotice />
             ) : !hasApiKey ? (
-              <MissingMapsKeyNotice />
+              <IslamabadDemoMap
+                mode="corridors"
+                scenario={scenario}
+                trafficLayerOn={trafficLayerOn}
+                showVipGates={showVipGates}
+                mapStyle={mapTypeId}
+                selectedCorridorId={selectedCorridorId}
+                vipGates={RED_ZONE_GATES}
+                onSelectCorridor={(corridor) => handleJumpToCorridor(corridor)}
+              />
             ) : (
               <div className="relative h-[440px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 sm:h-[560px]">
                 <GoogleMap
